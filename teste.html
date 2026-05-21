@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<title>PlaidCloud | Financial Dashboard</title>
+<link rel="icon" href="https://plaidcloud.com/wp-content/uploads/2021/10/cropped-favicon-32x32.png">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+  /* ---------- Theme tokens ---------- */
+  :root, :root[data-theme="dark"] {
+    --bg:           #001E47;
+    --surface:      #002659;
+    --surface-2:    #001E47;
+    --border:       #003B7A;
+    --text:         #FFFFFF;
+    --text-muted:   #94A3B8;
+    --accent:       #FFC72C;
+    --header-bg:    #001E47;
+    --header-text:  #FFFFFF;
+    --table-hover:  rgba(255,199,44,0.06);
+    --chart-grid:   #003B7A;
+    --shadow:       0 2px 8px rgba(0,0,0,0.4);
+  }
+  :root[data-theme="light"] {
+    --bg:           #F1F5F9;
+    --surface:      #FFFFFF;
+    --surface-2:    #F8FAFC;
+    --border:       #CBD5E1;
+    --text:         #0F172A;
+    --text-muted:   #64748B;
+    --accent:       #001E47;
+    --header-bg:    #001E47;
+    --header-text:  #FFFFFF;
+    --table-hover:  rgba(0,30,71,0.05);
+    --chart-grid:   #E2E8F0;
+    --shadow:       0 2px 8px rgba(0,0,0,0.08);
+  }
+  /* Brand constants (do not change with theme) */
+  :root {
+    --gold:    #FFC72C;
+    --blue:    #0072B5;
+    --green:   #22C55E;
+    --red:     #EF4444;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    transition: background-color 0.2s, color 0.2s;
+  }
+
+  /* ---------- Header ---------- */
+  header.plaid-header {
+    background-color: var(--header-bg);
+    border-bottom: 2px solid var(--gold);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: var(--shadow);
+  }
+  header img { height: 36px; }
+  header h1 {
+    margin: 0; font-size: 18px; font-weight: 600;
+    color: var(--header-text);
+    flex: 1;
+  }
+  .theme-toggle {
+    background: transparent;
+    border: 1.5px solid var(--gold);
+    color: var(--gold);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .theme-toggle:hover {
+    background: var(--gold);
+    color: var(--header-bg);
+  }
+
+  main {
+    padding: 16px 24px 48px;
+    max-width: 1600px; margin: 0 auto;
+  }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .card-header {
+    background-color: var(--surface-2);
+    color: var(--accent);
+    font-weight: 700;
+    padding: 10px 16px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-body { padding: 16px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .row > .card { flex: 1; min-width: 320px; }
+
+  /* ---------- Filters ---------- */
+  .filters { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .filter { display: flex; flex-direction: column; gap: 6px; min-width: 220px; flex: 1; }
+  .filter > label {
+    color: var(--accent); font-size: 12px;
+    font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .multi-select {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    max-height: 140px;
+    overflow-y: auto;
+    font-size: 13px;
+  }
+  .multi-select label {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 0; cursor: pointer;
+    color: var(--text); font-size: 13px; font-weight: 400;
+    text-transform: none;
+  }
+  .multi-select input[type=checkbox] { accent-color: var(--gold); }
+  .date-row { display: flex; gap: 8px; align-items: center; }
+  .date-row input {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 13px;
+  }
+  :root[data-theme="dark"] .date-row input { color-scheme: dark; }
+  :root[data-theme="light"] .date-row input { color-scheme: light; }
+
+  /* ---------- KPIs ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .kpi {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .kpi .label {
+    color: var(--text-muted); font-size: 12px;
+    text-transform: uppercase; font-weight: 600;
+    margin-bottom: 8px; letter-spacing: 0.5px;
+  }
+  .kpi .value { font-size: 28px; font-weight: 700; }
+  .kpi.green .value { color: var(--green); }
+  .kpi.red   .value { color: var(--red); }
+  .kpi.gold  .value { color: var(--gold); }
+
+  /* ---------- Tabs ---------- */
+  .tabs {
+    display: flex; gap: 4px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .tab-btn {
+    background-color: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    padding: 12px 24px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { background-color: var(--surface-2); }
+  .tab-btn.active {
+    background-color: var(--gold);
+    color: #001E47;
+    border-color: var(--gold);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ---------- Stat Table ---------- */
+  table.stat-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .stat-table th, .stat-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+  }
+  .stat-table th {
+    background-color: var(--surface-2);
+    color: var(--accent);
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+  .stat-table th:first-child,
+  .stat-table td:first-child { text-align: left; }
+  .stat-table tr:hover td { background-color: var(--table-hover); }
+
+  /* ---------- Heatmap ---------- */
+  .heatmap {
+    display: grid;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .heatmap-cell {
+    padding: 10px 4px;
+    text-align: center;
+    color: #FFFFFF;
+    font-weight: 600;
+    border-radius: 2px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+  }
+  .heatmap-axis {
+    color: var(--accent);
+    font-weight: 700;
+    padding: 6px 4px;
+    text-align: center;
+    font-size: 11px;
+  }
+
+  /* ---------- Verdict box ---------- */
+  .verdict {
+    padding: 14px;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 700;
+    margin-top: 12px;
+    color: #001E47;
+  }
+  .verdict.reject { background-color: var(--green); }
+  .verdict.fail   { background-color: var(--gold); }
+
+  .ttest-md { font-size: 13px; line-height: 1.6; color: var(--text); }
+  .ttest-md p { margin: 4px 0; }
+
+  canvas { background-color: transparent !important; }
+  .chart-wrap { position: relative; height: 320px; }
+
+  @media (max-width: 900px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+  <header class="plaid-header">
+    <img src="https://github.com/rea725/superset-images/blob/main/plaidcloud-white-logo-855x855.png?raw=true" alt="PlaidCloud">
+    <h1>PlaidCloud &nbsp;|&nbsp; Financial Dashboard</h1>
+    <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">
+      <span id="theme-icon">☀</span>
+      <span id="theme-label">Light mode</span>
+    </button>
+  </header>
+
+  <main>
+    <!-- Filters -->
+    <div class="card">
+      <div class="card-header">Filters</div>
+      <div class="card-body">
+        <div class="filters">
+          <div class="filter">
+            <label>Asset Class</label>
+            <div class="multi-select" id="filter-classe"></div>
+          </div>
+          <div class="filter">
+            <label>Assets</label>
+            <div class="multi-select" id="filter-ativo"></div>
+          </div>
+          <div class="filter">
+            <label>Period</label>
+            <div class="date-row">
+              <input type="date" id="filter-data-ini">
+              <span style="color: var(--text-muted)">to</span>
+              <input type="date" id="filter-data-fim">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="descritiva">Descriptive Statistics</button>
+      <button class="tab-btn" data-tab="inferencial">Inferential Statistics</button>
+    </div>
+
+    <!-- TAB 1: DESCRIPTIVE -->
+    <div class="tab-panel active" id="panel-descritiva">
+      <div class="kpis" id="kpis"></div>
+      <div class="card" style="margin-top:16px;">
+        <div class="card-header">Time Series &mdash; Normalized Price (base 100)</div>
+        <div class="card-body"><div class="chart-wrap"><canvas id="chart-serie"></canvas></div></div>
+      </div>
+      <div class="row">
+        <div class="card">
+          <div class="card-header">Daily Returns Distribution</div>
+          <div class="card-body"><div class="chart-wrap"><canvas id="chart-hist"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header">Statistical Summary by Asset</div>
+          <div class="card-body"><div id="table-descritiva"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: INFERENTIAL -->
+    <div class="tab-panel" id="panel-inferencial">
+      <div class="row">
+        <div class="card">
+          <div class="card-header">Welch's t-test between Classes</div>
+          <div class="card-body"><div id="ttest-result" class="ttest-md"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header">Returns Correlation Matrix</div>
+          <div class="card-body"><div id="corr-heatmap"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">95% Confidence Interval (Mean Daily Return)</div>
+        <div class="card-body"><div id="ic-table"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header">Linear Regression &mdash; first 2 assets</div>
+        <div class="card-body">
+          <div class="chart-wrap"><canvas id="chart-reg"></canvas></div>
+          <div id="reg-stats" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="teste.js"></script>
+</body>
+</html>
